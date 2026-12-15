@@ -11,7 +11,7 @@ Units: `ID` เป็น mA, `VGS`/`VDS`/`VDD` เป็น V, `RD`/`RS` เป�
 python -m unittest discover -s tests -v
 ```
 
-ผลจริง: **Ran 21 tests — OK**
+ผลจริง: **Ran 30 tests — OK**
 
 ## 2. Case table J1–J6
 
@@ -202,3 +202,20 @@ VDS = 0 V < 2 V → saturation ไม่ผ่าน
 - `outputs/transfer_curve.png` — กราฟจริงที่สร้างจากคำสั่งในข้อ 4
 - `docs/design.md` — Requirements, Input/Output Contract, Architecture, Acceptance Criteria
 - `docs/ideas.md` — Before AI และ AI Review
+## 7. Interactive mode (IA-01 … IA-05)
+
+โหมด interactive ถามค่าทีละตัวแล้วเรียก show_transfer_curve เพื่อเปิดหน้าต่างกราฟ (ไม่เขียนทับ PNG หลักฐาน) ทดสอบด้วย unittest.mock ต่อ uiltins.input และ show_transfer_curve.
+
+| Case | Input | Expected | Observed (actual test/output) | PASS/FAIL |
+|---|---|---|---|---|
+| IA-01 | IDSS=8, VP=-4, points=5, Q=
+ | พิมพ์ตาราง Transfer + เรียก show_transfer_curve 1 ครั้ง, exit 0 | VGS และ 8.000 ปรากฏ, show.call_count == 1, return code 0 (	est_interactive_transfer_only) | **PASS** |
+| IA-02 | IDSS=8, VP=-4, points=201, Q=y, VDD=15, RD=2, RS=1 | Q: ID=2.000 mA, VGS=-2.000 V, Q status = OK | Q: ID=2.000 mA, VGS=-2.000 V, Q status = OK (	est_interactive_j4_reports_q_point) | **PASS** |
+| IA-03 | เหมือน IA-02 แต่ VDD=6 | Q status = WARNING + saturation message, exit 0 | Q status = WARNING, WARNING: saturation model not applicable ..., exit 0 (	est_interactive_j5_warns) | **PASS** |
+| IA-04a | VP=0 (หรือ invalid required field) | ERROR, exit 2 | ERROR: VP must be less than 0 V for an N-channel JFET, exit 2 (	est_interactive_invalid_vp_exits_two) | **PASS** |
+| IA-04b | IDSS=bc (non-numeric) | ERROR, exit 2 | ERROR: ..., exit 2 (	est_interactive_non_numeric_exits_two) | **PASS** |
+| IA-04c | required field ว่าง | ERROR, exit 2 | ERROR: ...is required, exit 2 (	est_interactive_blank_required_field_exits_two) | **PASS** |
+| IA-05 | matplotlib ไม่พร้อม | พิมพ์ตาราง/ตัวเลข, exit 0 | show_transfer_curve คืน False, ตารางยังพิมพ์, exit 0 (	est_interactive_show_unavailable_still_exits_zero) | **PASS** |
+
+Full suite หลังเพิ่มโหมด interactive:
+python -m unittest discover -s tests -v → **Ran 30 tests — OK**

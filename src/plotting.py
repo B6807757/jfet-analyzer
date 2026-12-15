@@ -3,18 +3,7 @@
 from pathlib import Path
 
 
-def plot_transfer_curve(dataset: list[dict], output_path: str = "outputs/transfer_curve.png",
-                        q_point: dict | None = None) -> str | None:
-    """Write a labeled ID vs VGS PNG; return None when matplotlib is missing."""
-    try:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-    except ImportError:
-        print("matplotlib not available; skipping PNG. "
-              "Install with: python -m pip install matplotlib")
-        return None
-
+def _build_figure(plt, dataset: list[dict], q_point: dict | None):
     points = [point for point in dataset if point.get("id_ma") is not None]
     x_values = [point["vgs_v"] for point in points]
     y_values = [point["id_ma"] for point in points]
@@ -38,10 +27,40 @@ def plot_transfer_curve(dataset: list[dict], output_path: str = "outputs/transfe
     ax.set_title("N-channel JFET Transfer Characteristic")
     ax.grid(True, alpha=0.3)
     ax.legend()
+    return fig
 
+
+def plot_transfer_curve(dataset: list[dict], output_path: str = "outputs/transfer_curve.png",
+                        q_point: dict | None = None) -> str | None:
+    """Write a labeled ID vs VGS PNG; return None when matplotlib is missing."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        print("matplotlib not available; skipping PNG. "
+              "Install with: python -m pip install matplotlib")
+        return None
+
+    fig = _build_figure(plt, dataset, q_point)
     destination = Path(output_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
     fig.savefig(destination, dpi=140)
     plt.close(fig)
     return str(destination)
+
+
+def show_transfer_curve(dataset: list[dict], q_point: dict | None = None) -> bool:
+    """Show the transfer curve in a window; return False when matplotlib is missing."""
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError:
+        print("matplotlib not available; skipping graph window. "
+              "Install with: python -m pip install matplotlib")
+        return False
+
+    fig = _build_figure(plt, dataset, q_point)
+    fig.tight_layout()
+    plt.show()
+    return True

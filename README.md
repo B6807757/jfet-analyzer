@@ -87,6 +87,28 @@ status = WARNING
 WARNING: saturation model not applicable (VDS < VGS - VP)
 ```
 
+### 5) Interactive mode (กรอกค่าแล้วกราฟเด้งขึ้น)
+
+```bash
+python -m src.cli interactive
+```
+
+โปรแกรมจะถามทีละค่า: `IDSS (mA)` → `VP (V)` → `Points [201]` → `Include self-bias Q-point? (y/N)` (ถ้าตอบ `y` จะถาม `VDD`, `RD`, `RS` เพิ่ม)  
+แล้วพิมพ์ตาราง Transfer + Q-point และ**เปิดหน้าต่างกราฟ `ID (mA)` vs `VGS (V)`** ให้ทันที (ไม่เขียนทับ `outputs/transfer_curve.png`)
+
+ตัวอย่าง:
+```text
+IDSS (mA): 8
+VP (V): -4
+Points [201]: 201
+Include self-bias Q-point? (y/N): y
+VDD (V): 15
+RD (kOhm): 2
+RS (kOhm): 1
+```
+
+> ถ้าไม่มี matplotlib โปรแกรมยังพิมพ์ตารางตัวเลขให้และแจ้งวิธีติดตั้ง (exit 0)
+
 ## Model rules
 
 - ใช้ `ID = IDSS(1 − VGS/VP)²` เฉพาะ `VP < VGS ≤ 0` และ `VP < 0`
@@ -102,7 +124,7 @@ WARNING: saturation model not applicable (VDS < VGS - VP)
 python -m unittest discover -s tests -v
 ```
 
-ชุดทดสอบ 21 tests ครอบคลุม J1–J6, boundary `VGS = VP`, non-finite inputs, `points < 2`, การเลือก physical root, `RS = 0`, Q-point status บน `curve`, และกรณีไม่มี matplotlib
+ชุดทดสอบ 30 tests ครอบคลุม J1–J6, boundary `VGS = VP`, non-finite inputs, `points < 2`, การเลือก physical root, `RS = 0`, Q-point status บน `curve`, interactive mode (IA-01…IA-05), และกรณีไม่มี matplotlib
 
 ## Project structure
 

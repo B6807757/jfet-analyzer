@@ -2,8 +2,8 @@
 
 import argparse
 
-from .jfet_model import drain_current, transfer_curve
-from .plotting import plot_transfer_curve
+from .jfet_model import drain_current, transfer_curve, validate_device
+from .plotting import plot_transfer_curve, show_transfer_curve
 from .self_bias import solve_self_bias
 
 
@@ -34,11 +34,70 @@ def build_parser() -> argparse.ArgumentParser:
     bias.add_argument("--rd", type=float, required=True, help="RD in kOhm")
     bias.add_argument("--rs", type=float, required=True, help="RS in kOhm")
     _add_device_args(bias)
+
+    subparsers.add_parser("interactive", help="Prompt for values and show the graph in a window")
     return parser
+
+
+def _print_dataset(points: list[dict]) -> None:
+    print("VGS (V) | ID (mA) | status")
+    for point in points:
+        id_text = "cutoff" if point["id_ma"] is None else f"{point['id_ma']:.4f}"
+        print(f"{point['vgs_v']:8.3f} | {id_text:>8} | {point['status']}")
+
+
+def _print_q_point(q_point: dict) -> None:
+    print(f"Q: ID={q_point['idq_ma']:.3f} mA, VGS={q_point['vgsq_v']:.3f} V")
+    print(f"Q status = {q_point['status']}")
+    print(q_point["message"])
+
+
+def _ask_float(label: str, default: float | None = None) -> float:
+    raw = input(label).strip()
+    if raw == "":
+        if default is not None:
+            return default
+        raise ValueError(f"{label.rstrip(': ')} is required")
+    return float(raw)
+
+
+def _ask_int(label: str, default: int) -> int:
+    raw = input(label).strip()
+    if raw == "":
+        return default
+    return int(raw)
+
+
+def _run_interactive() -> int:
+    try:
+        idss = _ask_float("IDSS (mA): ")
+        vp = _ask_float("VP (V): ")
+        validate_device(idss, vp)
+        points_count = _ask_int("Points [201]: ", 201)
+        want_q = input("Include self-bias Q-point? (y/N): ").strip().lower() in ("y", "yes")
+        q_point = None
+        if want_q:
+            vdd = _ask_float("VDD (V): ")
+            rd = _ask_float("RD (kOhm): ")
+            rs = _ask_float("RS (kOhm): ")
+            q_point = solve_self_bias(vdd, rd, rs, idss, vp)
+        data = transfer_curve(idss, vp, points_count)
+    except (ValueError, EOFError) as exc:
+        print(f"ERROR: {exc}")
+        return 2
+
+    _print_dataset(data)
+    if q_point is not None:
+        _print_q_point(q_point)
+    show_transfer_curve(data, q_point)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.command == "interactive":
+        return _run_interactive()
 
     if args.command == "transfer":
         try:
@@ -77,15 +136,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}")
         return 2
 
-    print("VGS (V) | ID (mA) | status")
-    for point in points:
-        id_text = "cutoff" if point["id_ma"] is None else f"{point['id_ma']:.4f}"
-        print(f"{point['vgs_v']:8.3f} | {id_text:>8} | {point['status']}")
-
+    _print_dataset(points)
     if q_point is not None:
-        print(f"Q: ID={q_point['idq_ma']:.3f} mA, VGS={q_point['vgsq_v']:.3f} V")
-        print(f"Q status = {q_point['status']}")
-        print(q_point["message"])
+        _print_q_point(q_point)
 
     output = plot_transfer_curve(points, args.output, q_point=q_point)
     if output is None:

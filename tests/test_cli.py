@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from src.cli import main
 
@@ -70,6 +71,66 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("Q status = WARNING", text)
             self.assertIn("saturation model not applicable", text.lower())
+
+    def test_interactive_transfer_only(self):
+        answers = iter(["8", "-4", "5", "n"])
+        with patch("builtins.input", side_effect=answers), \
+             patch("src.cli.show_transfer_curve", return_value=True) as show:
+            code, out = self.run_cli(["interactive"])
+        self.assertEqual(code, 0)
+        self.assertIn("VGS", out)
+        self.assertIn("8.000", out)
+        self.assertEqual(show.call_count, 1)
+
+    def test_interactive_j4_reports_q_point(self):
+        answers = iter(["8", "-4", "201", "y", "15", "2", "1"])
+        with patch("builtins.input", side_effect=answers), \
+             patch("src.cli.show_transfer_curve", return_value=True):
+            code, out = self.run_cli(["interactive"])
+        self.assertEqual(code, 0)
+        self.assertIn("Q: ID=2.000 mA, VGS=-2.000 V", out)
+        self.assertIn("Q status = OK", out)
+
+    def test_interactive_j5_warns(self):
+        answers = iter(["8", "-4", "201", "y", "6", "2", "1"])
+        with patch("builtins.input", side_effect=answers), \
+             patch("src.cli.show_transfer_curve", return_value=True):
+            code, out = self.run_cli(["interactive"])
+        self.assertEqual(code, 0)
+        self.assertIn("Q status = WARNING", out)
+        self.assertIn("saturation model not applicable", out.lower())
+
+    def test_interactive_invalid_vp_exits_two(self):
+        answers = iter(["8", "0"])
+        with patch("builtins.input", side_effect=answers), \
+             patch("src.cli.show_transfer_curve", return_value=True):
+            code, out = self.run_cli(["interactive"])
+        self.assertEqual(code, 2)
+        self.assertIn("ERROR", out)
+
+    def test_interactive_non_numeric_exits_two(self):
+        answers = iter(["abc"])
+        with patch("builtins.input", side_effect=answers), \
+             patch("src.cli.show_transfer_curve", return_value=True):
+            code, out = self.run_cli(["interactive"])
+        self.assertEqual(code, 2)
+        self.assertIn("ERROR", out)
+
+    def test_interactive_blank_required_field_exits_two(self):
+        answers = iter(["", "-4"])
+        with patch("builtins.input", side_effect=answers), \
+             patch("src.cli.show_transfer_curve", return_value=True):
+            code, out = self.run_cli(["interactive"])
+        self.assertEqual(code, 2)
+        self.assertIn("ERROR", out)
+
+    def test_interactive_show_unavailable_still_exits_zero(self):
+        answers = iter(["8", "-4", "5", "n"])
+        with patch("builtins.input", side_effect=answers), \
+             patch("src.cli.show_transfer_curve", return_value=False):
+            code, out = self.run_cli(["interactive"])
+        self.assertEqual(code, 0)
+        self.assertIn("status", out)
 
 
 if __name__ == "__main__":
