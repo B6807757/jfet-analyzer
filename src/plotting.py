@@ -22,8 +22,17 @@ def plot_transfer_curve(dataset: list[dict], output_path: str = "outputs/transfe
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
     ax.plot(x_values, y_values, color="#07766e", linewidth=2.2, label="Shockley transfer")
     if q_point is not None:
+        marker_color = "#c0392b" if q_point.get("status") == "WARNING" else "#a65a2c"
         ax.plot([q_point["vgsq_v"]], [q_point["idq_ma"]], marker="o", markersize=8,
-                color="#a65a2c", linestyle="None", label="Q-point")
+                color=marker_color, linestyle="None", label="Q-point")
+        ax.annotate(
+            f"Q: ID={q_point['idq_ma']:.3f} mA, VGS={q_point['vgsq_v']:.3f} V",
+            xy=(q_point["vgsq_v"], q_point["idq_ma"]),
+            xytext=(8, 8),
+            textcoords="offset points",
+            fontsize=8,
+            color=marker_color,
+        )
     ax.set_xlabel("VGS (V)")
     ax.set_ylabel("ID (mA)")
     ax.set_title("N-channel JFET Transfer Characteristic")

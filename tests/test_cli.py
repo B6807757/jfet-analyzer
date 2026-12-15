@@ -51,6 +51,26 @@ class CliTests(unittest.TestCase):
             self.assertTrue(Path(out).exists())
             self.assertIn("VGS", text)
 
+    def test_curve_j4_reports_q_point_and_ok(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = str(Path(d) / "curve.png")
+            code, text = self.run_cli(["curve", "--idss", "8", "--vp", "-4",
+                                       "--points", "25", "--vdd", "15", "--rd", "2",
+                                       "--rs", "1", "--output", out])
+            self.assertEqual(code, 0)
+            self.assertIn("Q: ID=2.000 mA, VGS=-2.000 V", text)
+            self.assertIn("Q status = OK", text)
+
+    def test_curve_j5_reports_warning(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = str(Path(d) / "curve.png")
+            code, text = self.run_cli(["curve", "--idss", "8", "--vp", "-4",
+                                       "--points", "25", "--vdd", "6", "--rd", "2",
+                                       "--rs", "1", "--output", out])
+            self.assertEqual(code, 0)
+            self.assertIn("Q status = WARNING", text)
+            self.assertIn("saturation model not applicable", text.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -102,7 +102,7 @@ WARNING: saturation model not applicable (VDS < VGS - VP)
 python -m unittest discover -s tests -v
 ```
 
-ชุดทดสอบครอบคลุม J1–J6, boundary `VGS = VP`, non-finite inputs, `points < 2`, การเลือก physical root, `RS = 0`, และกรณีไม่มี matplotlib
+ชุดทดสอบ 21 tests ครอบคลุม J1–J6, boundary `VGS = VP`, non-finite inputs, `points < 2`, การเลือก physical root, `RS = 0`, Q-point status บน `curve`, และกรณีไม่มี matplotlib
 
 ## Project structure
 

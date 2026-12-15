@@ -82,6 +82,11 @@ def main(argv: list[str] | None = None) -> int:
         id_text = "cutoff" if point["id_ma"] is None else f"{point['id_ma']:.4f}"
         print(f"{point['vgs_v']:8.3f} | {id_text:>8} | {point['status']}")
 
+    if q_point is not None:
+        print(f"Q: ID={q_point['idq_ma']:.3f} mA, VGS={q_point['vgsq_v']:.3f} V")
+        print(f"Q status = {q_point['status']}")
+        print(q_point["message"])
+
     output = plot_transfer_curve(points, args.output, q_point=q_point)
     if output is None:
         print("PNG not written because matplotlib is unavailable")

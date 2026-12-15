@@ -11,7 +11,7 @@ Units: `ID` เป็น mA, `VGS`/`VDS`/`VDD` เป็น V, `RD`/`RS` เป�
 python -m unittest discover -s tests -v
 ```
 
-ผลจริง: **Ran 19 tests — OK**
+ผลจริง: **Ran 21 tests — OK**
 
 ## 2. Case table J1–J6
 
@@ -129,8 +129,9 @@ python -m src.cli curve --idss 8 --vp -4 --points 201 --vdd 15 --rd 2 --rs 1 --o
 - ตารางมี **201 จุด** ตั้งแต่ `VGS = −4.000 V` ถึง `VGS = 0.000 V`
 - จุดแรก: `VGS = -4.000 V | ID = 0.0000 mA | status = cutoff`
 - จุดสุดท้าย: `VGS = 0.000 V | ID = 8.0000 mA | status = valid`
-- สร้างไฟล์ `outputs/transfer_curve.png` ขนาด **41,042 bytes**
-- กราฟมีแกน `VGS (V)`, `ID (mA)` และเครื่องหมาย Q-point จาก `VDD=15 V`, `RD=2 kΩ`, `RS=1 kΩ`
+- รายงาน Q-point เพิ่มเติม: `Q: ID=2.000 mA, VGS=-2.000 V`, `Q status = OK`
+- สร้างไฟล์ `outputs/transfer_curve.png` ขนาด **43,996 bytes**
+- กราฟมีแกน `VGS (V)`, `ID (mA)`, เครื่องหมาย Q-point และข้อความ `Q: ID=2.000 mA, VGS=-2.000 V` จาก `VDD=15 V`, `RD=2 kΩ`, `RS=1 kΩ`
 
 ## 5. Manual reference calculations
 
